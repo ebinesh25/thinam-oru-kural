@@ -1,5 +1,24 @@
 # Astro Starter Kit: Basics
 
+## Poster API
+
+The server API generates Tamil and English PNG posters and an Instagram caption for a Kural number. Set a secret `POSTER_API_KEY` in the server environment before starting the app; never put it in browser code or commit it to the repository.
+
+```sh
+POSTER_API_KEY='replace-with-a-long-random-secret' npm run dev
+```
+
+Call `GET /api/poster/{number}` with the key as a Bearer token (or `x-api-key`). The JSON response contains `description` and `images.tamil` / `images.english` as PNG data URLs.
+
+```sh
+curl --fail-with-body \
+  -H 'Authorization: Bearer replace-with-a-long-random-secret' \
+  http://localhost:4321/api/poster/141 \
+  -o poster-response.json
+```
+
+Production requires a Node server because this route generates images at request time. Build with `npm run build`, then run the generated standalone server from `dist/server/entry.mjs` with `POSTER_API_KEY` set.
+
 ```sh
 npm create astro@latest -- --template basics
 ```

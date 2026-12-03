@@ -163,9 +163,9 @@ function loadImage(src) {
 	});
 }
 
-async function drawPortrait(ctx, cx, cy, h) {
+async function drawPortrait(ctx, cx, cy, h, portraitImage) {
 	// faded background figure — no clip circle, no ring
-	const img = await loadImage('/thiruvalluvar.png');
+	const img = portraitImage ?? (await loadImage('/thiruvalluvar.png'));
 	const scale = h / img.height;
 	const dw = img.width * scale;
 	const dh = img.height * scale;
@@ -197,9 +197,9 @@ function drawHeader(ctx, { title, titleFont, sub, subWidth }) {
 	drawRule(ctx, W / 2, 180, 330);
 }
 
-export async function renderTamil(ctx, d) {
+export async function renderTamil(ctx, d, portraitImage) {
 	drawBackground(ctx);
-	await drawPortrait(ctx, 280, 1180, 460);
+	await drawPortrait(ctx, 280, 1180, 460, portraitImage);
 	drawHeader(ctx, {
 		title: 'தினம் ஒரு குறள்',
 		titleFont: TAMIL,
@@ -299,9 +299,9 @@ function fitBlock2(ctx, lines, maxW, maxH, startPx, minPx, font, lh) {
 	return { lines: all, size: minPx, height: h };
 }
 
-export async function renderEnglish(ctx, d) {
+export async function renderEnglish(ctx, d, portraitImage) {
 	drawBackground(ctx);
-	await drawPortrait(ctx, 280, 1180, 460);
+	await drawPortrait(ctx, 280, 1180, 460, portraitImage);
 	drawHeader(ctx, {
 		title: 'Thinam Oru Kural',
 		titleFont: LATIN,

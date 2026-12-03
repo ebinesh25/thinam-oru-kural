@@ -12,8 +12,10 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/node": "^11.1.15",
     "@fontsource/noto-serif": "^5.3.0",
     "@fontsource/noto-serif-tamil": "^5.3.0",
+    "@napi-rs/canvas": "^1.2.1",
     "astro": "^7.3.2"
   },
   "allowScripts": {
