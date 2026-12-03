@@ -1,18 +1,19 @@
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import { buildCaption, renderEnglish, renderTamil, W, H } from '../../../scripts/poster.js';
-import { fetchKural } from '../../../scripts/poster.js';
+import tamilFont400 from '@fontsource/noto-serif-tamil/files/noto-serif-tamil-tamil-400-normal.woff2?inline';
+import tamilFont700 from '@fontsource/noto-serif-tamil/files/noto-serif-tamil-tamil-700-normal.woff2?inline';
+import latinFont400 from '@fontsource/noto-serif/files/noto-serif-latin-400-normal.woff2?inline';
+import latinFont700 from '@fontsource/noto-serif/files/noto-serif-latin-700-normal.woff2?inline';
+import portraitData from '../../../assets/thiruvalluvar-server.png?inline';
+import { buildCaption, fetchKural, renderEnglish, renderTamil, W, H } from '../../../scripts/poster.js';
 
 export const prerender = false;
 
-const here = dirname(fileURLToPath(import.meta.url));
-const projectRoot = join(here, '../../../..');
-const fontRoot = join(projectRoot, 'node_modules/@fontsource');
-for (const weight of ['400', '700']) {
-	GlobalFonts.registerFromPath(join(fontRoot, `noto-serif-tamil/files/noto-serif-tamil-tamil-${weight}-normal.woff2`), 'Noto Serif Tamil');
-	GlobalFonts.registerFromPath(join(fontRoot, `noto-serif/files/noto-serif-latin-${weight}-normal.woff2`), 'Noto Serif');
-}
+const registerDataFont = (dataUrl, family) =>
+	GlobalFonts.register(Buffer.from(dataUrl.split(',')[1], 'base64'), family);
+registerDataFont(tamilFont400, 'Noto Serif Tamil');
+registerDataFont(tamilFont700, 'Noto Serif Tamil');
+registerDataFont(latinFont400, 'Noto Serif');
+registerDataFont(latinFont700, 'Noto Serif');
 
 function json(body, status = 200) {
 	return new Response(JSON.stringify(body), {
@@ -35,7 +36,7 @@ export async function GET({ params, request }) {
 
 	try {
 		const reading = await fetchKural(number);
-		const portrait = await loadImage(join(projectRoot, 'public/thiruvalluvar.png'));
+		const portrait = await loadImage(portraitData);
 		const tamil = createCanvas(W, H);
 		const english = createCanvas(W, H);
 		await renderTamil(tamil.getContext('2d'), reading, portrait);

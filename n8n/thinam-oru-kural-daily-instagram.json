@@ -1,0 +1,676 @@
+{
+  "name": "Thinam Oru Kural - Daily Instagram Carousel",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 20,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "d2773488-8689-46d8-ad0e-614dba906440",
+      "name": "Daily 8 PM IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1080,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "events": [
+          "init"
+        ]
+      },
+      "id": "622c00d0-ed17-421a-abcd-f1b07f8c3c45",
+      "name": "Check on n8n startup",
+      "type": "n8n-nodes-base.n8nTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1080,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $getWorkflowStaticData('global');\nconst parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());\nconst p = Object.fromEntries(parts.map(x => [x.type, x.value]));\nconst today = `${p.year}-${p.month}-${p.day}`;\nif (!s.startedOn) { s.startedOn = today; s.nextKural = 1; }\nconst day = x => Date.UTC(...x.split('-').map((v, i) => i === 1 ? Number(v) - 1 : Number(v)));\nconst due = Math.min(1330, 1 + Math.floor((day(today) - day(s.startedOn)) / 86400000));\nconst first = Math.max(1, Number(s.nextKural || 1));\nreturn Array.from({ length: Math.max(0, due - first + 1) }, (_, i) => ({ json: { number: first + i, dueThrough: due, startedOn: s.startedOn } }));"
+      },
+      "id": "86e5696c-5e32-4bf5-b7c5-415791945afe",
+      "name": "Find due Kural numbers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -820,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "356e872a-728d-4d28-a6a9-6d2282348b26",
+      "name": "One at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -580,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://kural.ebinesh.in/api/poster/{{$json.number}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.POSTER_API_KEY}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "c796d188-d655-41f3-b3d7-beac92d9bbc1",
+      "name": "Poster API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.cloudinary.com/v1_1/{{$env.CLOUDINARY_CLOUD_NAME}}/image/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "file",
+              "value": "={{ $('Poster API').item.json.images.tamil }}"
+            },
+            {
+              "name": "upload_preset",
+              "value": "={{ $env.CLOUDINARY_UPLOAD_PRESET }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "80dbd2e5-57fa-4bb9-bf5a-7c512aae7e33",
+      "name": "Upload Tamil image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.cloudinary.com/v1_1/{{$env.CLOUDINARY_CLOUD_NAME}}/image/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "file",
+              "value": "={{ $('Poster API').item.json.images.english }}"
+            },
+            {
+              "name": "upload_preset",
+              "value": "={{ $env.CLOUDINARY_UPLOAD_PRESET }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "06ca161e-6e7b-492a-99f9-321739b985bc",
+      "name": "Upload English image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        140,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{$env.INSTAGRAM_USER_ID}}/media",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "image_url",
+              "value": "={{ $('Upload Tamil image').item.json.secure_url }}"
+            },
+            {
+              "name": "is_carousel_item",
+              "value": "true"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $env.INSTAGRAM_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "62865132-7c05-46f2-a831-b7d7d22844d2",
+      "name": "Create Tamil carousel slide",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        380,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      },
+      "id": "2ac991d8-5cf8-4adf-a020-0ef4edb36c4b",
+      "name": "Wait for Tamil image",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{$env.INSTAGRAM_USER_ID}}/media",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "image_url",
+              "value": "={{ $('Upload English image').item.json.secure_url }}"
+            },
+            {
+              "name": "is_carousel_item",
+              "value": "true"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $env.INSTAGRAM_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "7048e3c7-3902-4025-b362-b0b77c8897b8",
+      "name": "Create English carousel slide",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        860,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      },
+      "id": "171564b8-3dd7-470e-8d98-ff982faa534e",
+      "name": "Wait for English image",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{$env.INSTAGRAM_USER_ID}}/media",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "media_type",
+              "value": "CAROUSEL"
+            },
+            {
+              "name": "children",
+              "value": "={{ [$items('Create Tamil carousel slide')[0].json.id, $items('Create English carousel slide')[0].json.id].join(',') }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Poster API').item.json.description }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $env.INSTAGRAM_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "1b4a2527-4750-4b78-b842-0ac6802b4646",
+      "name": "Create captioned carousel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      },
+      "id": "ddbe4328-b91e-424d-8939-0681f6f7cfcc",
+      "name": "Wait for carousel",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1580,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{$env.INSTAGRAM_USER_ID}}/media_publish",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('Create captioned carousel').item.json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $env.INSTAGRAM_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "06bf60fe-6220-4c35-87f7-acd17b9172b6",
+      "name": "Publish Instagram post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1820,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $getWorkflowStaticData('global');\ns.nextKural = Number($('One at a time').item.json.number) + 1;\nreturn [{ json: { published: true, number: s.nextKural - 1, instagramMediaId: $json.id, nextKural: s.nextKural } }];"
+      },
+      "id": "14887694-c614-4500-b9c3-8f4bace824ff",
+      "name": "Save next Kural",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.facebook.com/v27.0/{{$env.INSTAGRAM_USER_ID}}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "caption"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $env.INSTAGRAM_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "c9e0664f-9229-4d7f-aa62-6a2013f3e3b7",
+      "name": "Check recent Instagram posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -340,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const n = Number($('One at a time').item.json.number);\nconst media = $json.data || [];\nconst marker = `#குறள்${n}`;\nconst found = media.find(x => (x.caption || '').includes(marker));\nreturn [{ json: { number: n, alreadyPosted: Boolean(found), existingMediaId: found?.id || null } }];"
+      },
+      "id": "8935c9cf-5f6c-4f2a-a517-a2f77e1d4a68",
+      "name": "Check if Kural is already posted",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -100,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "161fac08-e20f-4e3b-baf3-07d1f9dab028",
+              "leftValue": "={{ $json.alreadyPosted }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "00a06e63-ad69-4edc-b451-87eba579e0cb",
+      "name": "Already posted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        140,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $getWorkflowStaticData('global');\ns.nextKural = Number($json.number) + 1;\nreturn [{ json: { skippedDuplicate: true, number: Number($json.number), nextKural: s.nextKural, instagramMediaId: $json.existingMediaId } }];"
+      },
+      "id": "8f376c1e-e332-438e-a2cb-24352c7a5498",
+      "name": "Advance past existing post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 8 PM IST": {
+      "main": [
+        [
+          {
+            "node": "Find due Kural numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check on n8n startup": {
+      "main": [
+        [
+          {
+            "node": "Find due Kural numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find due Kural numbers": {
+      "main": [
+        [
+          {
+            "node": "One at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One at a time": {
+      "main": [
+        {
+          "node": "Check recent Instagram posts",
+          "type": "main",
+          "index": 0
+        },
+        []
+      ]
+    },
+    "Poster API": {
+      "main": [
+        [
+          {
+            "node": "Upload Tamil image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Tamil image": {
+      "main": [
+        [
+          {
+            "node": "Upload English image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload English image": {
+      "main": [
+        [
+          {
+            "node": "Create Tamil carousel slide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Tamil carousel slide": {
+      "main": [
+        [
+          {
+            "node": "Wait for Tamil image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Tamil image": {
+      "main": [
+        [
+          {
+            "node": "Create English carousel slide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create English carousel slide": {
+      "main": [
+        [
+          {
+            "node": "Wait for English image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for English image": {
+      "main": [
+        [
+          {
+            "node": "Create captioned carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create captioned carousel": {
+      "main": [
+        [
+          {
+            "node": "Wait for carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for carousel": {
+      "main": [
+        [
+          {
+            "node": "Publish Instagram post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish Instagram post": {
+      "main": [
+        [
+          {
+            "node": "Save next Kural",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save next Kural": {
+      "main": [
+        [
+          {
+            "node": "One at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check recent Instagram posts": {
+      "main": [
+        [
+          {
+            "node": "Check if Kural is already posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Kural is already posted": {
+      "main": [
+        [
+          {
+            "node": "Already posted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already posted?": {
+      "main": [
+        [
+          {
+            "node": "Advance past existing post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Poster API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Advance past existing post": {
+      "main": [
+        [
+          {
+            "node": "One at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "versionId": "89f22eeb-e33f-46f4-8ddf-02e302e893da",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
