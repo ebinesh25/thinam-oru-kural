@@ -422,7 +422,14 @@ export async function fetchKural(n) {
 	if (!Number.isInteger(n) || n < 1 || n > 1330) {
 		throw new Error('குறள் எண் 1 முதல் 1330 வரை இருக்க வேண்டும் (enter 1–1330).');
 	}
-	const res = await fetch(API(n));
+	const res = await fetch(API(n), {
+		headers: {
+			Accept: 'application/json',
+			Origin: 'https://kural.ebinesh.in',
+			Referer: 'https://kural.ebinesh.in/',
+			'User-Agent': 'Mozilla/5.0 (compatible; ThinamOruKural/1.0; +https://kural.ebinesh.in)',
+		},
+	});
 	if (!res.ok) throw new Error(`API error ${res.status}`);
 	return res.json();
 }
